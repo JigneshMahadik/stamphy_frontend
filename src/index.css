@@ -1,0 +1,54 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+  --color-charcoal: #171A18;
+  --color-stamp-green: #3F8F62;
+  --color-stamp-green-hover: #32764F;
+  --color-pale-green: #E8F2EB;
+  --color-soft-red: #D65B5B;
+  --color-pale-red: #F9EAEA;
+  --color-light-grey: #F1F3F2;
+  --color-border-grey: #E1E5E2;
+  --color-secondary-text: #777F79;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: var(--font-sans);
+    background-color: #F1F3F2;
+    color: #171A18;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  button:not(:disabled),
+  a[href] {
+    cursor: pointer;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Print-only stylesheet for Merchant QR Sticker printing */
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+  #qr-printable-sticker,
+  #qr-printable-sticker * {
+    visibility: visible !important;
+  }
+  #qr-printable-sticker {
+    position: fixed !important;
+    left: 50% !important;
+    top: 50% !important;
+    transform: translate(-50%, -50%) !important;
+    box-shadow: none !important;
+    border: 2px solid #171A18 !important;
+  }
+}

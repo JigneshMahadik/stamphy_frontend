@@ -21,7 +21,7 @@
     background-color: #F1F3F2;
     color: #171A18;
     -webkit-font-smoothing: antialiased;
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 
   button:not(:disabled),

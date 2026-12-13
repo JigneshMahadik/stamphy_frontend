@@ -47,10 +47,10 @@ export const CustomerLayout: React.FC<CustomerLayoutProps> = ({ children }) => {
   ).length;
 
   return (
-    <div className="min-h-screen bg-[#F1F3F2] flex">
+    <div className="min-h-screen md:h-screen md:overflow-hidden bg-[#F1F3F2] flex">
       {/* Desktop & Tablet Sidebar */}
       <aside
-        className={`hidden md:flex flex-col bg-white border-r border-[#E1E5E2] sticky top-0 h-screen shrink-0 transition-all duration-200 ${
+        className={`hidden md:flex flex-col bg-white border-r border-[#E1E5E2] md:h-full md:overflow-hidden shrink-0 transition-all duration-200 ${
           tabletCollapsed ? 'w-20' : 'w-64'
         }`}
       >
@@ -91,7 +91,7 @@ export const CustomerLayout: React.FC<CustomerLayoutProps> = ({ children }) => {
           </button>
         </div>
 
-        <nav className="flex-1 px-3 py-1 space-y-1 overflow-y-auto">
+        <nav className="flex-1 px-3 py-1 space-y-1 overflow-hidden">
           {CUSTOMER_NAV.map((item) => {
             const Icon = item.icon;
             const badge =
@@ -129,7 +129,7 @@ export const CustomerLayout: React.FC<CustomerLayoutProps> = ({ children }) => {
       </aside>
 
       {/* Main Content Shell */}
-      <div className="flex-1 min-w-0 flex flex-col pb-16 md:pb-0">
+      <div className="flex-1 min-w-0 flex flex-col pb-16 md:pb-0 md:h-full md:overflow-y-auto">
         {/* Top Header */}
         <header className="sticky top-0 z-20 h-16 bg-white border-b border-[#E1E5E2] px-4 sm:px-6 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">

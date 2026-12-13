@@ -276,8 +276,8 @@ export const MerchantProfilePage: React.FC = () => {
           </button>
           <button
             type="button"
-            onClick={() => {
-              logout();
+            onClick={async () => {
+              await logout();
               showToast('info', 'Logged Out');
               navigate('/');
             }}

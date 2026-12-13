@@ -11,6 +11,8 @@ interface AuthPageProps {
   mode: 'login' | 'register';
 }
 
+const IS_DEMO_MODE = import.meta.env.VITE_ENABLE_DEMO_MODE === 'true';
+
 const CATEGORIES: ShopCategory[] = [
   'Cafe',
   'Tea Stall',
@@ -22,8 +24,8 @@ const CATEGORIES: ShopCategory[] = [
 
 export const AuthPage: React.FC<AuthPageProps> = ({ mode }) => {
   const {
-    findUserByMobile,
-    loginUser,
+    requestOtp,
+    loginWithOtp,
     registerAccount,
     showToast,
   } = useStamphy();
@@ -35,6 +37,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ mode }) => {
 
   const [step, setStep] = useState<'form' | 'otp'>('form');
   const [role, setRole] = useState<UserRole>(initialRoleParam);
+  const [submitting, setSubmitting] = useState(false);
 
   // Shared fields
   const [mobile, setMobile] = useState('');
@@ -49,10 +52,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ mode }) => {
   const [shopAddress, setShopAddress] = useState('');
   const [shopArea, setShopArea] = useState('');
 
-  // Pending login user id
-  const [matchedUserId, setMatchedUserId] = useState<string | null>(null);
-
-  const handleRequestOtp = (e: React.FormEvent) => {
+  const handleRequestOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
 
@@ -62,32 +62,30 @@ export const AuthPage: React.FC<AuthPageProps> = ({ mode }) => {
       return;
     }
 
-    if (mode === 'login') {
-      const existing = findUserByMobile(mobile);
-      if (!existing) {
-        setError(
-          'No account found for this mobile number. Try the demo accounts below or register a new account.'
-        );
+    if (mode === 'register') {
+      if (!fullName.trim()) {
+        setError('Please enter your full name.');
         return;
       }
-      setMatchedUserId(existing.id);
-      setStep('otp');
-      return;
+      if (role === 'merchant' && !shopName.trim()) {
+        setError('Please enter your business / shop name.');
+        return;
+      }
     }
 
-    if (!fullName.trim()) {
-      setError('Please enter your full name.');
-      return;
-    }
-    if (role === 'merchant' && !shopName.trim()) {
-      setError('Please enter your business / shop name.');
+    setSubmitting(true);
+    const res = await requestOtp(mobile, mode);
+    setSubmitting(false);
+
+    if (!res.ok) {
+      setError(res.error || 'Unable to request OTP.');
       return;
     }
 
     setStep('otp');
   };
 
-  const handleVerifyOtp = (e: React.FormEvent) => {
+  const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
 
@@ -96,47 +94,60 @@ export const AuthPage: React.FC<AuthPageProps> = ({ mode }) => {
       return;
     }
 
-    if (mode === 'login' && matchedUserId) {
-      const loggedIn = loginUser(matchedUserId);
-      if (!loggedIn) {
-        setError('Unable to complete sign-in.');
+    setSubmitting(true);
+    if (mode === 'login') {
+      const res = await loginWithOtp(mobile, otp.trim());
+      setSubmitting(false);
+      if (!res.ok || !res.user) {
+        setError(res.error || 'Unable to complete sign-in.');
         return;
       }
-      showToast('success', `Welcome back, ${loggedIn.name.split(' ')[0]}!`, 'Signed in to Stamphy.');
+      showToast(
+        'success',
+        `Welcome back, ${res.user.name.split(' ')[0]}!`,
+        'Signed in to Stamphy.'
+      );
 
-      if (returnTo && loggedIn.role === 'customer') {
+      if (returnTo && res.user.role === 'customer') {
         navigate(returnTo, { replace: true });
       } else {
         navigate(
-          loggedIn.role === 'merchant' ? '/merchant/analytics' : '/customer/home',
+          res.user.role === 'merchant' ? '/merchant/analytics' : '/customer/home',
           { replace: true }
         );
       }
       return;
     }
 
-    const created = registerAccount({
+    const res = await registerAccount({
       role,
       name: fullName,
       mobile,
+      otp: otp.trim(),
       email,
       shopName,
       shopCategory,
       shopAddress,
       shopArea,
     });
+    setSubmitting(false);
+
+    if (!res.ok || !res.user) {
+      setError(res.error || 'Unable to create account.');
+      return;
+    }
 
     showToast(
       'success',
       'Account Created',
-      `Registered as ${created.role === 'merchant' ? 'Merchant' : 'Customer'}.`
+      `Registered as ${res.user.role === 'merchant' ? 'Merchant' : 'Customer'}.`
     );
 
-    if (returnTo && created.role === 'customer') {
+    if (returnTo && res.user.role === 'customer') {
       navigate(returnTo, { replace: true });
     } else {
       navigate(
-        created.role === 'merchant' ? '/merchant/analytics' : '/customer/home',
+        res.user.role === 'merchant' ? '/merchant/analytics' : '/customer/home',
         { replace: true }
       );
     }
@@ -328,12 +339,12 @@ export const AuthPage: React.FC<AuthPageProps> = ({ mode }) => {
                   </p>
                 )}
 
-                <Button type="submit" variant="primary" fullWidth size="lg">
-                  Continue with OTP
+                <Button type="submit" variant="primary" fullWidth size="lg" disabled={submitting}>
+                  {submitting ? 'Sending OTP...' : 'Continue with OTP'}
                 </Button>
               </form>
 
-              {mode === 'login' && (
+              {mode === 'login' && IS_DEMO_MODE && (
                 <div className="mt-5 pt-4 border-t border-[#E1E5E2]">
                   <p className="text-[11px] font-medium text-[#777F79] mb-2">
                     Quick demo accounts (fill mobile):
@@ -417,7 +428,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ mode }) => {
               <div className="px-3.5 py-2.5 rounded-lg bg-[#E8F2EB] border border-[#C9E2D2] flex items-center gap-2 text-xs text-[#3F8F62]">
                 <Lock size={14} className="shrink-0" />
                 <span>
-                  Frontend Demo OTP: enter <strong className="font-mono">{DEMO_OTP_CODE}</strong> (prototype only, not production SMS auth).
+                  Test Verification OTP: enter <strong className="font-mono">{DEMO_OTP_CODE}</strong> to verify your mobile number.
                 </span>
               </div>
 
@@ -443,9 +454,9 @@ export const AuthPage: React.FC<AuthPageProps> = ({ mode }) => {
                 </p>
               )}
 
-              <Button type="submit" variant="primary" fullWidth size="lg">
+              <Button type="submit" variant="primary" fullWidth size="lg" disabled={submitting}>
                 <CheckCircle2 size={16} />
-                Verify &amp; Continue
+                {submitting ? 'Verifying...' : 'Verify & Continue'}
               </Button>
             </form>
           )}

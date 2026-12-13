@@ -8,8 +8,9 @@ export const DevDemoSwitcher: React.FC = () => {
   const navigate = useNavigate();
   const [expanded, setExpanded] = useState(false);
 
-  const handleSwitch = (role: 'customer' | 'merchant') => {
-    const user = switchDemoRole(role);
+  const handleSwitch = async (role: 'customer' | 'merchant') => {
+    const user = await switchDemoRole(role);
+    if (!user) return;
     showToast(
       'info',
       `Switched to ${role === 'customer' ? 'Customer' : 'Merchant'} Demo`,
@@ -73,8 +74,8 @@ export const DevDemoSwitcher: React.FC = () => {
             </button>
             <button
               type="button"
-              onClick={() => {
-                resetDemoData(currentUser?.role ?? null);
+              onClick={async () => {
+                await resetDemoData(currentUser?.role ?? null);
                 setExpanded(false);
               }}
               className="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E1E5E2] text-xs text-[#777F79] hover:text-[#171A18] hover:bg-[#F1F3F2] transition"

@@ -125,32 +125,41 @@ export const QrScannerPage: React.FC = () => {
         {/* Simulate Scanning Demo Presets */}
         <div className="bg-white border border-[#E1E5E2] rounded-xl p-5 shadow-xs">
           <h2 className="text-sm font-semibold text-[#171A18]">
-            Simulate Scanning a Shop QR
+            Quick Open Registered Shop QR
           </h2>
           <p className="text-xs text-[#777F79] mt-0.5">
             Tap any shop sticker below to jump directly to its public QR page.
           </p>
-          <div className="mt-3.5 grid sm:grid-cols-2 gap-2.5">
-            {state.shops.map((shop) => (
-              <button
-                key={shop.id}
-                type="button"
-                onClick={() => navigate(`/s/${shop.slug}`)}
-                className="p-3 rounded-xl border border-[#E1E5E2] hover:border-[#3F8F62] hover:bg-[#E8F2EB]/30 transition flex items-center gap-3 text-left"
-              >
-                <ShopAvatar code={shop.logoCode} size="sm" />
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs font-semibold text-[#171A18] truncate">
-                    {shop.name}
-                  </p>
-                  <p className="text-[11px] text-[#777F79] truncate">
-                    /s/{shop.slug}
-                  </p>
-                </div>
-                <QrCode size={16} className="text-[#3F8F62] shrink-0" />
-              </button>
-            ))}
-          </div>
+          {state.shops.length === 0 ? (
+            <div className="mt-3.5 rounded-xl border border-dashed border-[#E1E5E2] bg-[#F8FAF8] p-4 text-center">
+              <p className="text-xs font-medium text-[#171A18]">No shops registered yet</p>
+              <p className="text-[11px] text-[#777F79] mt-1">
+                Register a merchant account first to create a shop and generate its QR sticker.
+              </p>
+            </div>
+          ) : (
+            <div className="mt-3.5 grid sm:grid-cols-2 gap-2.5">
+              {state.shops.map((shop) => (
+                <button
+                  key={shop.id}
+                  type="button"
+                  onClick={() => navigate(`/s/${shop.slug}`)}
+                  className="p-3 rounded-xl border border-[#E1E5E2] hover:border-[#3F8F62] hover:bg-[#E8F2EB]/30 transition flex items-center gap-3 text-left"
+                >
+                  <ShopAvatar code={shop.logoCode} size="sm" />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-semibold text-[#171A18] truncate">
+                      {shop.name}
+                    </p>
+                    <p className="text-[11px] text-[#777F79] truncate">
+                      /s/{shop.slug}
+                    </p>
+                  </div>
+                  <QrCode size={16} className="text-[#3F8F62] shrink-0" />
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       </main>
     </div>

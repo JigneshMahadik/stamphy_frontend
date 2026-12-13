@@ -9,12 +9,22 @@ import { Button } from '../../components/ui/Button';
 import { RewardCodeModal } from '../../components/ui/RewardCodeModal';
 import { useStamphy } from '../../store/StamphyContext';
 import { CustomerReward } from '../../types/stamphy';
+import {
+  formatRewardDateLabel,
+  getEffectiveRewardStatus,
+  isRewardExpired,
+} from '../../utils/rewards';
 
 export const LoyaltyCardDetailPage: React.FC = () => {
   const { cardId } = useParams();
   const navigate = useNavigate();
-  const { state, currentUser, getActiveProgramForShop, submitStampRequest } =
-    useStamphy();
+  const {
+    state,
+    currentUser,
+    getActiveProgramForShop,
+    submitStampRequest,
+    ensureCompletedCardReward,
+  } = useStamphy();
 
   const [selectedReward, setSelectedReward] = useState<CustomerReward | null>(null);
 
@@ -54,7 +64,9 @@ export const LoyaltyCardDetailPage: React.FC = () => {
   const shopRewards = state.rewards.filter(
     (r) => r.customerId === currentUser.id && r.shopId === shop.id
   );
-  const availableReward = shopRewards.find((r) => r.status === 'available');
+  const availableReward = shopRewards.find(
+    (r) => getEffectiveRewardStatus(r) === 'available'
+  );
   const remaining = Math.max(0, card.requiredStamps - card.stampsEarned);
   const isCompleted = card.status === 'completed' || remaining === 0;
 
@@ -91,21 +103,38 @@ export const LoyaltyCardDetailPage: React.FC = () => {
               </div>
             </div>
 
-            <Button
-              variant={hasPending ? 'secondary' : 'primary'}
-              disabled={hasPending || shop.qrStatus === 'revoked'}
-              onClick={() => {
-                const res = submitStampRequest(shop.id);
-                if (res.ok) navigate('/customer/stamp-requests');
-              }}
-            >
-              <QrCode size={15} />
-              {hasPending
-                ? 'Request Pending'
-                : shop.qrStatus === 'revoked'
-                ? 'QR Paused'
-                : 'Request Stamp'}
-            </Button>
+            {isCompleted ? (
+              <Button
+                variant="primary"
+                onClick={async () => {
+                  const reward = availableReward ?? (await ensureCompletedCardReward(card.id));
+                  if (reward) {
+                    setSelectedReward(reward);
+                  } else {
+                    navigate('/customer/rewards');
+                  }
+                }}
+              >
+                <Ticket size={15} />
+                Redeem the Reward
+              </Button>
+            ) : (
+              <Button
+                variant={hasPending ? 'secondary' : 'primary'}
+                disabled={hasPending || shop.qrStatus === 'revoked'}
+                onClick={async () => {
+                  const res = await submitStampRequest(shop.id);
+                  if (res.ok) navigate('/customer/stamp-requests');
+                }}
+              >
+                <QrCode size={15} />
+                {hasPending
+                  ? 'Request Pending'
+                  : shop.qrStatus === 'revoked'
+                  ? 'QR Paused'
+                  : 'Request Stamp'}
+              </Button>
+            )}
           </div>
 
           {/* Stamp Progress Grid */}
@@ -173,12 +202,12 @@ export const LoyaltyCardDetailPage: React.FC = () => {
                   <strong className="font-mono text-[#171A18]">
                     {availableReward.code}
                   </strong>{' '}
-                  · Expires {availableReward.expiresAt}
+                  · {isRewardExpired(availableReward) ? 'Expired' : 'Expires'} {availableReward.expiresAt}
                 </p>
               </div>
             </div>
             <Button variant="primary" size="sm" onClick={() => setSelectedReward(availableReward)}>
-              View Reward Code
+              Redeem the Reward
             </Button>
           </div>
         )}
@@ -198,13 +227,10 @@ export const LoyaltyCardDetailPage: React.FC = () => {
                   <div>
                     <p className="text-sm font-medium text-[#171A18]">{rw.title}</p>
                     <p className="text-xs text-[#777F79]">
-                      Unlocked {rw.unlockedAt} ·{' '}
-                      {rw.status === 'redeemed' && rw.redeemedAt
-                        ? `Redeemed ${rw.redeemedAt}`
-                        : `Expires ${rw.expiresAt}`}
+                      Unlocked {rw.unlockedAt} · {formatRewardDateLabel(rw, ' ')}
                     </p>
                   </div>
-                  <StatusBadge status={rw.status} />
+                  <StatusBadge status={getEffectiveRewardStatus(rw)} />
                 </div>
               ))}
             </div>

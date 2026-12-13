@@ -9,8 +9,18 @@ interface RequireRoleProps {
 }
 
 export const RequireRole: React.FC<RequireRoleProps> = ({ role, children }) => {
-  const { currentUser } = useStamphy();
+  const { currentUser, isBootstrapping } = useStamphy();
   const location = useLocation();
+
+  if (isBootstrapping) {
+    return (
+      <div className="min-h-screen bg-[#F1F3F2] flex items-center justify-center p-6">
+        <div className="bg-white border border-[#E1E5E2] rounded-xl px-5 py-3 text-sm text-[#777F79] shadow-xs">
+          Loading your Stamphy session...
+        </div>
+      </div>
+    );
+  }
 
   if (!currentUser) {
     const returnTo = encodeURIComponent(location.pathname + location.search);

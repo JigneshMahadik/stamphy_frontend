@@ -1,5 +1,5 @@
 import React from 'react';
-import { MapPin, QrCode, ChevronRight, Gift } from 'lucide-react';
+import { MapPin, QrCode, ChevronRight, Gift, Ticket } from 'lucide-react';
 import { LoyaltyCard, RewardProgram, Shop } from '../../types/stamphy';
 import { ShopAvatar } from './ShopAvatar';
 import { StatusBadge } from './StatusBadge';
@@ -12,6 +12,7 @@ interface LoyaltyCardViewProps {
   program?: RewardProgram;
   hasPendingRequest?: boolean;
   onRequestStamp?: () => void;
+  onRedeemReward?: () => void;
   onViewDetails?: () => void;
   compact?: boolean;
 }
@@ -22,6 +23,7 @@ export const LoyaltyCardView: React.FC<LoyaltyCardViewProps> = ({
   program,
   hasPendingRequest = false,
   onRequestStamp,
+  onRedeemReward,
   onViewDetails,
   compact = false,
 }) => {
@@ -91,22 +93,31 @@ export const LoyaltyCardView: React.FC<LoyaltyCardViewProps> = ({
       </div>
 
       {/* Perforated divider + footer actions */}
-      {(onRequestStamp || onViewDetails) && (
+      {(onRequestStamp || onRedeemReward || onViewDetails) && (
         <div className="px-4 sm:px-5 py-3 border-t border-dashed border-[#E1E5E2] bg-[#F1F3F2]/40 flex flex-wrap items-center gap-2 justify-between">
-          {onRequestStamp && (
-            <Button
-              size="sm"
-              variant={hasPendingRequest ? 'secondary' : 'primary'}
-              disabled={hasPendingRequest || shop.qrStatus === 'revoked'}
-              onClick={onRequestStamp}
-            >
-              <QrCode size={14} />
-              {hasPendingRequest
-                ? 'Pending Approval'
-                : shop.qrStatus === 'revoked'
-                ? 'QR Paused'
-                : 'Request Stamp'}
-            </Button>
+          {isCompleted ? (
+            onRedeemReward && (
+              <Button size="sm" variant="primary" onClick={onRedeemReward}>
+                <Ticket size={14} />
+                Redeem the Reward
+              </Button>
+            )
+          ) : (
+            onRequestStamp && (
+              <Button
+                size="sm"
+                variant={hasPendingRequest ? 'secondary' : 'primary'}
+                disabled={hasPendingRequest || shop.qrStatus === 'revoked'}
+                onClick={onRequestStamp}
+              >
+                <QrCode size={14} />
+                {hasPendingRequest
+                  ? 'Pending Approval'
+                  : shop.qrStatus === 'revoked'
+                  ? 'QR Paused'
+                  : 'Request Stamp'}
+              </Button>
+            )
           )}
           {onViewDetails && (
             <Button size="sm" variant="ghost" onClick={onViewDetails} className="ml-auto">

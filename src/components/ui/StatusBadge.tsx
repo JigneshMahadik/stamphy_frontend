@@ -40,7 +40,7 @@ const TONE_MAP: Record<BadgeTone, { classes: string; defaultLabel: string; dot: 
     dot: 'bg-[#3F8F62]',
   },
   pending: {
-    classes: 'bg-[#F1F3F2] text-[#171A18] border-[#E1E5E2]',
+    classes: 'bg-[#FACC15] text-[#171A18] border-[#EAB308]',
     defaultLabel: 'Pending',
     dot: 'bg-[#171A18]',
   },

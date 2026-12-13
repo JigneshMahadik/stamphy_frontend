@@ -42,10 +42,10 @@ export const MerchantLayout: React.FC<MerchantLayoutProps> = ({ children }) => {
   ).length;
 
   return (
-    <div className="min-h-screen bg-[#F1F3F2] flex">
+    <div className="min-h-screen md:h-screen md:overflow-hidden bg-[#F1F3F2] flex">
       {/* Desktop & Tablet Sidebar */}
       <aside
-        className={`hidden md:flex flex-col bg-white border-r border-[#E1E5E2] sticky top-0 h-screen shrink-0 transition-all duration-200 print:hidden ${
+        className={`hidden md:flex flex-col bg-white border-r border-[#E1E5E2] md:h-full md:overflow-hidden shrink-0 transition-all duration-200 print:hidden ${
           tabletCollapsed ? 'w-20' : 'w-64'
         }`}
       >
@@ -88,7 +88,7 @@ export const MerchantLayout: React.FC<MerchantLayoutProps> = ({ children }) => {
           </div>
         )}
 
-        <nav className="flex-1 px-3 py-1 space-y-1 overflow-y-auto">
+        <nav className="flex-1 px-3 py-1 space-y-1 overflow-hidden">
           {MERCHANT_NAV.map((item) => {
             const Icon = item.icon;
             const badge = item.to === '/merchant/requests' ? pendingCount : 0;
@@ -121,7 +121,7 @@ export const MerchantLayout: React.FC<MerchantLayoutProps> = ({ children }) => {
       </aside>
 
       {/* Main Content Shell */}
-      <div className="flex-1 min-w-0 flex flex-col pb-16 md:pb-0">
+      <div className="flex-1 min-w-0 flex flex-col pb-16 md:pb-0 md:h-full md:overflow-y-auto">
         <header className="sticky top-0 z-20 h-16 bg-white border-b border-[#E1E5E2] px-4 sm:px-6 flex items-center justify-between gap-3 print:hidden">
           <div className="flex items-center gap-3 min-w-0">
             <button

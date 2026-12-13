@@ -10,14 +10,16 @@ import {
   ArrowLeft,
   Store,
   ShieldCheck,
+  Ticket,
 } from 'lucide-react';
 import { PublicLayout } from '../../layouts/PublicLayout';
 import { ShopAvatar } from '../../components/ui/ShopAvatar';
 import { Button } from '../../components/ui/Button';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { StampSlot } from '../../components/ui/StampSlot';
+import { RewardCodeModal } from '../../components/ui/RewardCodeModal';
 import { useStamphy } from '../../store/StamphyContext';
-import { StampRequest } from '../../types/stamphy';
+import { CustomerReward, StampRequest } from '../../types/stamphy';
 
 export const PublicShopPage: React.FC = () => {
   const { shopSlug = '' } = useParams();
@@ -28,10 +30,12 @@ export const PublicShopPage: React.FC = () => {
     getShopBySlug,
     getActiveProgramForShop,
     submitStampRequest,
+    ensureCompletedCardReward,
   } = useStamphy();
 
   const [submittedRequest, setSubmittedRequest] = useState<StampRequest | null>(null);
   const [submitError, setSubmitError] = useState('');
+  const [selectedReward, setSelectedReward] = useState<CustomerReward | null>(null);
 
   const shop = getShopBySlug(shopSlug);
 
@@ -81,8 +85,11 @@ export const PublicShopPage: React.FC = () => {
   const activePending = submittedRequest ?? existingPending ?? null;
   const requiredStamps = customerCard?.requiredStamps ?? program?.requiredStamps ?? 5;
   const earnedStamps = customerCard?.stampsEarned ?? 0;
+  const isCardCompleted = Boolean(
+    customerCard && (customerCard.status === 'completed' || earnedStamps >= requiredStamps)
+  );
 
-  const handleRequestStamp = () => {
+  const handleRequestStamp = async () => {
     setSubmitError('');
     if (!currentUser) {
       navigate(`/login?returnTo=${encodeURIComponent(`/s/${shop.slug}`)}`);
@@ -93,7 +100,7 @@ export const PublicShopPage: React.FC = () => {
       return;
     }
 
-    const res = submitStampRequest(shop.id);
+    const res = await submitStampRequest(shop.id);
     if (!res.ok) {
       setSubmitError(res.error || 'Could not submit request.');
       return;
@@ -315,6 +322,23 @@ export const PublicShopPage: React.FC = () => {
                     and return directly to this shop card.
                   </p>
                 </div>
+              ) : isCardCompleted && customerCard ? (
+                <Button
+                  variant="primary"
+                  size="lg"
+                  fullWidth
+                  onClick={async () => {
+                    const reward = await ensureCompletedCardReward(customerCard.id);
+                    if (reward) {
+                      setSelectedReward(reward);
+                    } else {
+                      navigate('/customer/rewards');
+                    }
+                  }}
+                >
+                  <Ticket size={17} />
+                  Redeem the Reward
+                </Button>
               ) : (
                 <Button
                   variant="primary"
@@ -331,6 +355,11 @@ export const PublicShopPage: React.FC = () => {
           )}
         </div>
       </div>
+
+      <RewardCodeModal
+        reward={selectedReward}
+        onClose={() => setSelectedReward(null)}
+      />
     </PublicLayout>
   );
 };

@@ -1,16 +1,24 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CreditCard, QrCode } from 'lucide-react';
 import { CustomerLayout } from '../../layouts/CustomerLayout';
 import { LoyaltyCardView } from '../../components/ui/LoyaltyCardView';
+import { RewardCodeModal } from '../../components/ui/RewardCodeModal';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Button } from '../../components/ui/Button';
 import { useStamphy } from '../../store/StamphyContext';
+import { CustomerReward } from '../../types/stamphy';
 
 export const MyLoyaltyCardsPage: React.FC = () => {
-  const { state, currentUser, getActiveProgramForShop, submitStampRequest } =
-    useStamphy();
+  const {
+    state,
+    currentUser,
+    getActiveProgramForShop,
+    submitStampRequest,
+    ensureCompletedCardReward,
+  } = useStamphy();
   const navigate = useNavigate();
+  const [selectedReward, setSelectedReward] = useState<CustomerReward | null>(null);
 
   if (!currentUser) return null;
 
@@ -82,8 +90,8 @@ export const MyLoyaltyCardsPage: React.FC = () => {
                     shop={shop}
                     program={program}
                     hasPendingRequest={hasPending}
-                    onRequestStamp={() => {
-                      const res = submitStampRequest(shop.id);
+                    onRequestStamp={async () => {
+                      const res = await submitStampRequest(shop.id);
                       if (res.ok) navigate('/customer/stamp-requests');
                     }}
                     onViewDetails={() => navigate(`/customer/loyalty-cards/${card.id}`)}
@@ -121,9 +129,17 @@ export const MyLoyaltyCardsPage: React.FC = () => {
                     shop={shop}
                     program={program}
                     hasPendingRequest={hasPending}
-                    onRequestStamp={() => {
-                      const res = submitStampRequest(shop.id);
+                    onRequestStamp={async () => {
+                      const res = await submitStampRequest(shop.id);
                       if (res.ok) navigate('/customer/stamp-requests');
+                    }}
+                    onRedeemReward={async () => {
+                      const reward = await ensureCompletedCardReward(card.id);
+                      if (reward) {
+                        setSelectedReward(reward);
+                      } else {
+                        navigate('/customer/rewards');
+                      }
                     }}
                     onViewDetails={() => navigate(`/customer/loyalty-cards/${card.id}`)}
                   />
@@ -133,6 +149,11 @@ export const MyLoyaltyCardsPage: React.FC = () => {
           )}
         </section>
       </div>
+
+      <RewardCodeModal
+        reward={selectedReward}
+        onClose={() => setSelectedReward(null)}
+      />
     </CustomerLayout>
   );
 };

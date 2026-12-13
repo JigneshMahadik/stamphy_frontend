@@ -6,6 +6,7 @@ import { RewardCodeModal } from '../../components/ui/RewardCodeModal';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { useStamphy } from '../../store/StamphyContext';
 import { CustomerReward, RewardStatus } from '../../types/stamphy';
+import { getEffectiveRewardStatus } from '../../utils/rewards';
 
 const TABS: { key: RewardStatus; label: string }[] = [
   { key: 'available', label: 'Available' },
@@ -21,7 +22,9 @@ export const MyRewardsPage: React.FC = () => {
   if (!currentUser) return null;
 
   const myRewards = state.rewards.filter((r) => r.customerId === currentUser.id);
-  const filtered = myRewards.filter((r) => r.status === activeTab);
+  const filtered = myRewards.filter(
+    (r) => getEffectiveRewardStatus(r) === activeTab
+  );
 
   const emptyMeta: Record<
     RewardStatus,
@@ -57,7 +60,9 @@ export const MyRewardsPage: React.FC = () => {
         {/* 3 Tabs */}
         <div className="bg-white border border-[#E1E5E2] rounded-xl p-1.5 inline-flex flex-wrap gap-1">
           {TABS.map((tab) => {
-            const count = myRewards.filter((r) => r.status === tab.key).length;
+            const count = myRewards.filter(
+              (r) => getEffectiveRewardStatus(r) === tab.key
+            ).length;
             const active = activeTab === tab.key;
             return (
               <button
@@ -97,7 +102,11 @@ export const MyRewardsPage: React.FC = () => {
               <RewardVoucherCard
                 key={reward.id}
                 reward={reward}
-                onViewCode={reward.status === 'available' ? setSelectedReward : undefined}
+                onViewCode={
+                  getEffectiveRewardStatus(reward) === 'available'
+                    ? setSelectedReward
+                    : undefined
+                }
               />
             ))}
           </div>

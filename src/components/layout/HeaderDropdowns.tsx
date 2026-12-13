@@ -174,9 +174,9 @@ export const HeaderActions: React.FC = () => {
               <div className="my-1 border-t border-[#E1E5E2]" />
               <button
                 type="button"
-                onClick={() => {
+                onClick={async () => {
                   setProfileOpen(false);
-                  logout();
+                  await logout();
                   showToast('info', 'Logged Out', 'You have been signed out safely.');
                   navigate('/');
                 }}

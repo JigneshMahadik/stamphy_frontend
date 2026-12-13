@@ -3,6 +3,7 @@ import { Ticket, Calendar } from 'lucide-react';
 import { CustomerReward } from '../../types/stamphy';
 import { StatusBadge } from './StatusBadge';
 import { Button } from './Button';
+import { formatRewardDateLabel, getEffectiveRewardStatus } from '../../utils/rewards';
 
 interface RewardVoucherCardProps {
   reward: CustomerReward;
@@ -13,7 +14,8 @@ export const RewardVoucherCard: React.FC<RewardVoucherCardProps> = ({
   reward,
   onViewCode,
 }) => {
-  const isAvailable = reward.status === 'available';
+  const effectiveStatus = getEffectiveRewardStatus(reward);
+  const isAvailable = effectiveStatus === 'available';
 
   return (
     <div className="bg-white border border-[#E1E5E2] rounded-xl shadow-xs overflow-hidden flex flex-col justify-between">
@@ -38,7 +40,7 @@ export const RewardVoucherCard: React.FC<RewardVoucherCardProps> = ({
               </h3>
             </div>
           </div>
-          <StatusBadge status={reward.status} />
+          <StatusBadge status={effectiveStatus} />
         </div>
 
         <p className="mt-3 text-xs sm:text-sm text-[#777F79] leading-relaxed">
@@ -50,11 +52,7 @@ export const RewardVoucherCard: React.FC<RewardVoucherCardProps> = ({
             <Calendar size={12} />
             Unlocked: <strong className="text-[#171A18] font-medium">{reward.unlockedAt}</strong>
           </span>
-          <span>
-            {reward.status === 'redeemed' && reward.redeemedAt
-              ? `Redeemed: ${reward.redeemedAt}`
-              : `Expires: ${reward.expiresAt}`}
-          </span>
+          <span>{formatRewardDateLabel(reward, ': ')}</span>
         </div>
       </div>
 
@@ -66,14 +64,14 @@ export const RewardVoucherCard: React.FC<RewardVoucherCardProps> = ({
             </span>
             {onViewCode && (
               <Button size="sm" variant="primary" onClick={() => onViewCode(reward)}>
-                View Reward Code
+                Redeem the Reward
               </Button>
             )}
           </>
         ) : (
           <div className="w-full flex items-center justify-between text-xs text-[#777F79]">
             <span>
-              {reward.status === 'redeemed'
+              {effectiveStatus === 'redeemed'
                 ? 'Voucher already redeemed'
                 : 'Voucher validity expired'}
             </span>

@@ -17,6 +17,11 @@ import { Modal } from '../../components/ui/Modal';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { useStamphy } from '../../store/StamphyContext';
 import {
+  formatRewardDateLabel,
+  getEffectiveRewardStatus,
+  isRewardExpired,
+} from '../../utils/rewards';
+import {
   CustomerReward,
   RewardProgram,
   RewardStatus,
@@ -67,8 +72,12 @@ export const MerchantRewardsPage: React.FC = () => {
 
   const shopPrograms = state.rewardPrograms.filter((p) => p.shopId === currentShop.id);
   const shopRewards = state.rewards.filter((r) => r.shopId === currentShop.id);
-  const availableCodes = shopRewards.filter((r) => r.status === 'available');
-  const filteredHistory = shopRewards.filter((r) => r.status === historyFilter);
+  const availableCodes = shopRewards.filter(
+    (r) => getEffectiveRewardStatus(r) === 'available'
+  );
+  const filteredHistory = shopRewards.filter(
+    (r) => getEffectiveRewardStatus(r) === historyFilter
+  );
 
   const openCreateModal = () => {
     setEditingProgram(null);
@@ -94,7 +103,7 @@ export const MerchantRewardsPage: React.FC = () => {
     setProgramModalOpen(true);
   };
 
-  const handleSaveProgram = (e: React.FormEvent) => {
+  const handleSaveProgram = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formName.trim() || !formHeadline.trim()) return;
 
@@ -109,18 +118,18 @@ export const MerchantRewardsPage: React.FC = () => {
     };
 
     if (editingProgram) {
-      updateRewardProgram(editingProgram.id, payload);
+      await updateRewardProgram(editingProgram.id, payload);
     } else {
-      createRewardProgram(currentShop.id, payload);
+      await createRewardProgram(currentShop.id, payload);
     }
     setProgramModalOpen(false);
   };
 
-  const handleValidate = (e: React.FormEvent) => {
+  const handleValidate = async (e: React.FormEvent) => {
     e.preventDefault();
     setRedeemError('');
     setJustRedeemedCode(null);
-    const res = validateRewardCode(codeInput, currentShop.id);
+    const res = await validateRewardCode(codeInput, currentShop.id);
     if (!res.ok || !res.reward) {
       setValidatedReward(null);
       setRedeemError(res.error || 'Invalid reward code.');
@@ -129,9 +138,9 @@ export const MerchantRewardsPage: React.FC = () => {
     setValidatedReward(res.reward);
   };
 
-  const handleConfirmRedeem = () => {
+  const handleConfirmRedeem = async () => {
     if (!validatedReward) return;
-    const res = redeemReward(validatedReward.id, currentShop.id);
+    const res = await redeemReward(validatedReward.id, currentShop.id);
     if (!res.ok) {
       setRedeemError(res.error || 'Could not redeem code.');
       return;
@@ -280,7 +289,9 @@ export const MerchantRewardsPage: React.FC = () => {
                       </span>
                     </div>
                     <div>
-                      <span className="text-[#777F79] block">Expires</span>
+                      <span className="text-[#777F79] block">
+                        {isRewardExpired(validatedReward) ? 'Expired' : 'Expires'}
+                      </span>
                       <span className="font-medium text-[#171A18]">
                         {validatedReward.expiresAt}
                       </span>
@@ -413,7 +424,9 @@ export const MerchantRewardsPage: React.FC = () => {
           <div className="space-y-4">
             <div className="flex flex-wrap gap-2">
               {(['available', 'redeemed', 'expired'] as RewardStatus[]).map((st) => {
-                const count = shopRewards.filter((r) => r.status === st).length;
+                const count = shopRewards.filter(
+                  (r) => getEffectiveRewardStatus(r) === st
+                ).length;
                 return (
                   <button
                     key={st}
@@ -455,13 +468,10 @@ export const MerchantRewardsPage: React.FC = () => {
                       </div>
                       <p className="text-xs text-[#171A18] mt-1">{rw.title}</p>
                       <p className="text-xs text-[#777F79] mt-0.5">
-                        Unlocked {rw.unlockedAt} ·{' '}
-                        {rw.status === 'redeemed' && rw.redeemedAt
-                          ? `Redeemed ${rw.redeemedAt}`
-                          : `Expires ${rw.expiresAt}`}
+                        Unlocked {rw.unlockedAt} · {formatRewardDateLabel(rw, ' ')}
                       </p>
                     </div>
-                    <StatusBadge status={rw.status} />
+                    <StatusBadge status={getEffectiveRewardStatus(rw)} />
                   </div>
                 ))}
               </div>

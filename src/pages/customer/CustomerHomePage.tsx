@@ -21,8 +21,13 @@ import { useStamphy } from '../../store/StamphyContext';
 import { CustomerReward } from '../../types/stamphy';
 
 export const CustomerHomePage: React.FC = () => {
-  const { state, currentUser, getActiveProgramForShop, submitStampRequest } =
-    useStamphy();
+  const {
+    state,
+    currentUser,
+    getActiveProgramForShop,
+    submitStampRequest,
+    ensureCompletedCardReward,
+  } = useStamphy();
   const navigate = useNavigate();
   const [selectedReward, setSelectedReward] = useState<CustomerReward | null>(null);
 
@@ -110,11 +115,11 @@ export const CustomerHomePage: React.FC = () => {
           </div>
         </section>
 
-        {/* Recently Used Loyalty Cards */}
+        {/* Recently Visited Shops */}
         <section>
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-base font-semibold text-[#171A18]">
-              Recently Used Loyalty Cards
+              Recently Visited Shops
             </h2>
             <button
               type="button"
@@ -154,9 +159,17 @@ export const CustomerHomePage: React.FC = () => {
                     shop={shop}
                     program={program}
                     hasPendingRequest={hasPending}
-                    onRequestStamp={() => {
-                      const res = submitStampRequest(shop.id);
+                    onRequestStamp={async () => {
+                      const res = await submitStampRequest(shop.id);
                       if (res.ok) navigate('/customer/stamp-requests');
+                    }}
+                    onRedeemReward={async () => {
+                      const reward = await ensureCompletedCardReward(card.id);
+                      if (reward) {
+                        setSelectedReward(reward);
+                      } else {
+                        navigate('/customer/rewards');
+                      }
                     }}
                     onViewDetails={() => navigate(`/customer/loyalty-cards/${card.id}`)}
                   />

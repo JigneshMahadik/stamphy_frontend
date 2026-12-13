@@ -28,6 +28,8 @@ import { MerchantQrCodesPage } from './pages/merchant/MerchantQrCodesPage';
 import { MerchantRewardsPage } from './pages/merchant/MerchantRewardsPage';
 import { MerchantProfilePage } from './pages/merchant/MerchantProfilePage';
 
+const IS_DEMO_MODE = import.meta.env.VITE_ENABLE_DEMO_MODE === 'true';
+
 export function App() {
   return (
     <StamphyProvider>
@@ -170,7 +172,7 @@ export function App() {
         </Routes>
 
         {/* Development-only role switcher */}
-        <DevDemoSwitcher />
+        {IS_DEMO_MODE && <DevDemoSwitcher />}
       </BrowserRouter>
     </StamphyProvider>
   );
